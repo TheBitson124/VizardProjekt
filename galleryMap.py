@@ -66,14 +66,15 @@ for index in range(1, MAX_OBRAZY + 1):
 rzezby_dir = os.path.join(resources_path, 'vr_gallery_house_baked', 'Rzezby')
 MODEL_EXT = ('.osgb', '.gltf', '.glb', '.obj')
 
-# folder w Rzezby: (obiekt w scene2.osgb zastepowany modelem, obrot w stopniach)
+MIEJSCE_1 = ([-0.0966, 0.9633, 9.014], [1.831, 2.028, 2.065])
+MYSLICIEL = os.path.join(resources_path, 'the_thinker_by_auguste_rodin', 'scene.gltf')
+
 MIEJSCA_RZEZB = {
-    'Rzezba1': ('Rodin_Thinker.obj.cleaner.materialmerger.gles', 0),
-    'Rzezba2': ('Sculpt2', 0),
+    'Rzezba1': (MIEJSCE_1, 0, MYSLICIEL, 296),
+    'Rzezba2': ('Sculpt2', 0, None, 0),
 }
 
 def find_model(path):
-    # Pojedynczy plik albo pierwszy model znaleziony w podfolderze
     if os.path.isdir(path):
         for name in sorted(os.listdir(path)):
             found = find_model(os.path.join(path, name))
@@ -82,17 +83,19 @@ def find_model(path):
         return None
     return path if path.lower().endswith(MODEL_EXT) else None
 
-# Pusty folder -> zostaje oryginalna rzezba
-for folder, (slot_name, yaw) in MIEJSCA_RZEZB.items():
+for folder, (slot, yaw, default_model, default_yaw) in MIEJSCA_RZEZB.items():
     folder_path = os.path.join(rzezby_dir, folder)
     os.makedirs(folder_path, exist_ok=True)
     model_path = find_model(folder_path)
 
     if not model_path:
+        model_path, yaw = default_model, default_yaw
+
+    if not model_path:
         continue
 
     try:
-        sculpture = SculptureObject(model_path.replace(os.sep, '/'), model, slot_name, yaw)
+        sculpture = SculptureObject(model_path.replace(os.sep, '/'), model, slot, yaw)
         interactables.append(sculpture)
         print(f"Zaladowano {folder}: {model_path}")
     except Exception as e:

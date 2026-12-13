@@ -108,24 +108,30 @@ class PictureObject(ClickableObject):
             self.node.texmat(mat)
         
 class SculptureObject(ClickableObject):
-    def __init__(self, model_path, scene, slot_name, yaw=0):
-        slot = scene.getBoundingBox(viz.ABS_GLOBAL, node=slot_name)
+    def __init__(self, model_path, scene, slot, yaw=0):
+        # slot: nazwa obiektu w scenie albo (srodek, rozmiar) w ukladzie swiata
+        if isinstance(slot, str):
+            box = scene.getBoundingBox(viz.ABS_GLOBAL, node=slot)
+            center, size = list(box.center), list(box.size)
+        else:
+            center, size = slot
 
         self.node = vizfx.addChild(model_path)
         self.node.setEuler([yaw, 0, 0])
         box = self.node.getBoundingBox(viz.ABS_GLOBAL)
 
-        scale = min(slot.size[i] / box.size[i] for i in range(3) if box.size[i] > 0)
+        scale = min(size[i] / box.size[i] for i in range(3) if box.size[i] > 0)
         self.node.setScale([scale] * 3)
 
         self.node.setPosition([
-            slot.center[0] - box.center[0] * scale,
-            (slot.center[1] - slot.size[1] / 2.0) - (box.center[1] - box.size[1] / 2.0) * scale,
-            slot.center[2] - box.center[2] * scale,
+            center[0] - box.center[0] * scale,
+            (center[1] - size[1] / 2.0) - (box.center[1] - box.size[1] / 2.0) * scale,
+            center[2] - box.center[2] * scale,
         ])
         self.node.collideMesh()
 
-        scene.getChild(slot_name).visible(viz.OFF)
+        if isinstance(slot, str):
+            scene.getChild(slot).visible(viz.OFF)
 
 class LightButtonObject(ClickableObject):
     def __init__(self, pos, color, light_target, size=(0.2, 0.2)):
