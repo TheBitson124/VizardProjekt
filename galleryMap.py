@@ -8,7 +8,7 @@ script_dir = os.path.dirname(os.path.abspath(__file__))
 resources_path = os.path.join(script_dir, 'resources')
 viz.res.addPath(resources_path)
 
-model = vizfx.addChild('vr_gallery_house_baked/scene.osgb')
+model = vizfx.addChild('vr_gallery_house_baked/scene2.osgb')
 music_dir = os.path.join(resources_path, 'music')
 
 interactables = []
