@@ -1,7 +1,7 @@
 import os
 import viz
 import vizfx
-from clickable import RadioObject, PictureObject
+from clickable import RadioObject, PictureObject, SculptureObject
 
 
 script_dir = os.path.dirname(os.path.abspath(__file__))
@@ -24,7 +24,6 @@ interactables.append(radio)
 
 obrazy_dir = os.path.join(resources_path, 'vr_gallery_house_baked', 'Obrazy')
 
-# Funkcja pomocnicza szukajaca pliku z danym prefiksem i rozszerzeniami
 def find_file_with_prefix(directory, prefix, extensions):
     if not os.path.exists(directory):
         return None
@@ -62,3 +61,39 @@ for index in range(1, MAX_OBRAZY + 1):
         print(f"Zaladowano: Obraz{index}.osgb | Zdjecie: {os.path.basename(img_path)} | Audio: {audio_info}")
     except Exception as e:
         print(f"Blad podczas ladowania zestawu dla indeksu {index}: {e}")
+
+
+rzezby_dir = os.path.join(resources_path, 'vr_gallery_house_baked', 'Rzezby')
+MODEL_EXT = ('.osgb', '.gltf', '.glb', '.obj')
+
+# folder w Rzezby: (obiekt w scene2.osgb zastepowany modelem, obrot w stopniach)
+MIEJSCA_RZEZB = {
+    'Rzezba1': ('Rodin_Thinker.obj.cleaner.materialmerger.gles', 0),
+    'Rzezba2': ('Sculpt2', 0),
+}
+
+def find_model(path):
+    # Pojedynczy plik albo pierwszy model znaleziony w podfolderze
+    if os.path.isdir(path):
+        for name in sorted(os.listdir(path)):
+            found = find_model(os.path.join(path, name))
+            if found:
+                return found
+        return None
+    return path if path.lower().endswith(MODEL_EXT) else None
+
+# Pusty folder -> zostaje oryginalna rzezba
+for folder, (slot_name, yaw) in MIEJSCA_RZEZB.items():
+    folder_path = os.path.join(rzezby_dir, folder)
+    os.makedirs(folder_path, exist_ok=True)
+    model_path = find_model(folder_path)
+
+    if not model_path:
+        continue
+
+    try:
+        sculpture = SculptureObject(model_path.replace(os.sep, '/'), model, slot_name, yaw)
+        interactables.append(sculpture)
+        print(f"Zaladowano {folder}: {model_path}")
+    except Exception as e:
+        print(f"Blad podczas ladowania {folder}: {e}")
