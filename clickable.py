@@ -200,3 +200,103 @@ class LightButtonObject(ClickableObject):
     def click(self):
         self.light_target.color(self.color)
         print(f"Światło zmienione na: {self.color}")
+        
+        
+        
+        
+        
+class PiazzaEnvironmentController:
+    """Zarządza zmianą nieba na scenie Piazza bez psucia oświetlenia budynków."""
+    def __init__(self, sky_light, initial_sky_node=None, street_lights=None):
+        self.sky_light = sky_light
+        self.current_sky = initial_sky_node
+        self.street_lights = street_lights or []
+
+        self.presets = {
+            'day': {
+                'sky_file': 'sky_day.osgb',
+                'light_color': viz.WHITE,
+                'light_ambient': [0.8] * 3,
+                'light_euler': (0, 20, 0),
+                'street_lights_on': False
+            },
+            'night': {
+                'sky_file': 'sky_night.osgb',
+                'light_color': [0.3, 0.35, 0.5],
+                'light_ambient': [0.35, 0.38, 0.45],
+                'light_euler': (-30, 40, 0),
+                'street_lights_on': True
+            }
+        }
+
+    def set_time_of_day(self, mode):
+        if mode not in self.presets:
+            return
+
+        cfg = self.presets[mode]
+
+        # 1. Podmiana nieba
+        if self.current_sky and self.current_sky.valid():
+            self.current_sky.remove()
+        self.current_sky = viz.add(cfg['sky_file'])
+
+        # 2. Zmiana światła kierunkowego
+        self.sky_light.color(cfg['light_color'])
+        self.sky_light.ambient(cfg['light_ambient'])
+        self.sky_light.setEuler(cfg['light_euler'])
+
+        # 3. Włączenie / wyłączenie latarni
+        for light in self.street_lights:
+            if cfg['street_lights_on']:
+                light.enable()
+            else:
+                light.disable()
+
+
+class TimeOfDayButtonObject:
+    """Interaktywny przycisk na panelu, zgodny z interaction_strategies.py."""
+    def __init__(self, pos, button_color, mode, env_controller, label_text=''):
+        self.mode = mode
+        self.env_controller = env_controller
+
+        self.node = vizshape.addBox(size=[0.16, 0.16, 0.04], pos=pos)
+        self.node.color(button_color)
+
+        if label_text:
+            label = viz.addText3D(label_text, parent=self.node, fontSize=0.04)
+            label.alignment(viz.ALIGN_CENTER_BOTTOM)
+            label.setPosition([0, 0.1, -0.021])
+            label.color(viz.WHITE)
+
+    def is_part(self, hit_node):
+        return hit_node == self.node or hit_node in self.node.getChildren()
+
+    def click(self):
+        viz.playSound('sounds/beep.wav')
+        self.env_controller.set_time_of_day(self.mode)
+        
+        
+        
+class VegetationActionButtonObject:
+    """Przycisk sterujący widocznością wybranych grup roślinności (dodawanie lub czyszczenie)."""
+    def __init__(self, pos, button_color, target_groups, visible_state, label_text=''):
+        # target_groups to lista grup (np. [trees_group] albo [trees_group, flowers_group])
+        self.target_groups = target_groups
+        self.visible_state = visible_state
+
+        self.node = vizshape.addBox(size=[0.16, 0.16, 0.04], pos=pos)
+        self.node.color(button_color)
+
+        if label_text:
+            label = viz.addText3D(label_text, parent=self.node, fontSize=0.032)
+            label.alignment(viz.ALIGN_CENTER_BOTTOM)
+            label.setPosition([0, 0.1, -0.021])
+            label.color(viz.WHITE)
+
+    def is_part(self, hit_node):
+        return hit_node == self.node or hit_node in self.node.getChildren()
+
+    def click(self):
+        viz.playSound('sounds/beep.wav')
+        for group in self.target_groups:
+            group.visible(self.visible_state)

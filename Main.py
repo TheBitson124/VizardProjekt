@@ -20,19 +20,19 @@ except ImportError:
     importlib.invalidate_caches()
     import PIL
     
-import galleryMap
+import Plaza
 from interaction_strategies import VRInteractionStrategy,DesktopInteractionStrategy
 
 
 
 script_dir = os.path.dirname(os.path.abspath(__file__))
 
-map = galleryMap
-strategy = DesktopInteractionStrategy(map)
+map = Plaza
+#strategy = DesktopInteractionStrategy(map)
 viz.go()
 
 #try:
-#    strategy = VRInteractionStrategy(map)
+strategy = VRInteractionStrategy(map)
 #except:
 #    print("No VR connected, switching to PC")
 #    strategy = DesktopInteractionStrategy(galleryMap)
