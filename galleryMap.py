@@ -1,7 +1,7 @@
 import os
 import viz
 import vizfx
-from clickable import RadioObject, PictureObject, SculptureObject
+from clickable import RadioObject, PictureObject, SculptureObject, PictureFrameTemplate
 
 
 script_dir = os.path.dirname(os.path.abspath(__file__))
@@ -9,6 +9,13 @@ resources_path = os.path.join(script_dir, 'resources')
 viz.res.addPath(resources_path)
 
 model = vizfx.addChild('vr_gallery_house_baked/scene2.osgb')
+
+
+model.getChild('Pictures_2').visible(viz.OFF)
+frame_template = PictureFrameTemplate(model, 'PictureFrame',
+                                      texture_path='vr_gallery_house_baked/textures/frame_wood.jpg')
+ROOM_MAIN = [0.0, 1.4, 0.0]
+ROOM_SMALL = [-6.5, 1.4, 4.1]
 music_dir = os.path.join(resources_path, 'music')
 
 interactables = []
@@ -40,7 +47,6 @@ for index in range(1, MAX_OBRAZY + 1):
     img_path = find_file_with_prefix(obrazy_dir, prefix, ('.png', '.jpg', '.jpeg'))
     audio_path = find_file_with_prefix(music_dir, prefix, ('.mp3', '.wav', '.ogg'))
     
-    # Jesli brakuje ZDJECIA -> pomijamy (nawet jesli istnieje sam plik audio)
     if not img_path:
         print(f"Pominieto Obraz {index} (prefiks {prefix}) - brak zdjecia.")
         continue
@@ -56,6 +62,7 @@ for index in range(1, MAX_OBRAZY + 1):
     
     try:
         picture = PictureObject(model_rel_path, pos=position, audio_path=audio_path, image_path=img_path)
+        frame_template.attach(picture, ROOM_MAIN if index <= 10 else ROOM_SMALL)
         interactables.append(picture)
         audio_info = os.path.basename(audio_path) if audio_path else "BRAK (tylko obraz)"
         print(f"Zaladowano: Obraz{index}.osgb | Zdjecie: {os.path.basename(img_path)} | Audio: {audio_info}")

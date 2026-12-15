@@ -1,4 +1,5 @@
-﻿import viz
+﻿import math
+import viz
 import vizfx
 import vizshape
 from PIL import Image
@@ -50,14 +51,12 @@ class RadioObject(ClickableObject):
         
 class PictureObject(ClickableObject):
     def __init__(self, model_path, pos, audio_path, image_path, flip_texture=True):
-        # Tekstura najpierw – jej rozmiar to dokładnie to, co Vizard wyświetli
         self.image = viz.addTexture(image_path)
         img_w, img_h = self.image.getSize()[:2]
         if img_w <= 0 or img_h <= 0:
             raise ValueError("Nie można odczytać rozmiaru obrazu: %s" % image_path)
         image_ratio = float(img_w) / img_h
 
-        # Tymczasowy odczyt wymiarów i środka lokalnego bez nadpisywania pozycji
         temp_node = viz.addChild(model_path)
         bbox = temp_node.getBoundingBox(viz.REL_LOCAL)
         size = [bbox.width, bbox.height, bbox.depth]
@@ -66,17 +65,14 @@ class PictureObject(ClickableObject):
 
         print("MODEL:", model_path, "WIDTH:", size[0], "HEIGHT:", size[1], "DEPTH:", size[2])
 
-        # Normalna płótna = najcieńsza oś (XY, YZ lub XZ)
         normal = size.index(min(size))
         plane_axes = [i for i in range(3) if i != normal]
 
-        # Oś pionowa: Y na ścianie, Z w poziomie
         v_axis = 1 if 1 in plane_axes else 2
         h_axis = plane_axes[0] if plane_axes[1] == v_axis else plane_axes[1]
 
         model_ratio = size[h_axis] / size[v_axis]
 
-        # Dopasowanie w ramach oryginalnego rozmiaru płótna (brak skali > 1.0)
         scale = [1.0, 1.0, 1.0]
         if image_ratio > model_ratio:
             scale[h_axis] = 1.0
@@ -85,7 +81,6 @@ class PictureObject(ClickableObject):
             scale[v_axis] = 1.0
             scale[h_axis] = image_ratio / model_ratio
 
-        # Kompensacja przesunięcia środka przy skalowaniu względem (0, 0, 0)
         adjusted_pos = [
             pos[0] + center[0] * (1.0 - scale[0]),
             pos[1] + center[1] * (1.0 - scale[1]),
@@ -99,7 +94,6 @@ class PictureObject(ClickableObject):
         self.audio = viz.addAudio(audio_path) if audio_path else None
         self.node.texture(self.image)
 
-        # Obrót tekstury o 180 stopni wokół środka UV
         if flip_texture:
             mat = viz.Matrix()
             mat.postTrans(-0.5, -0.5, 0)
@@ -107,9 +101,59 @@ class PictureObject(ClickableObject):
             mat.postTrans(0.5, 0.5, 0)
             self.node.texmat(mat)
         
+class PictureFrameTemplate:
+
+    def __init__(self, scene, name, opening_size=(1.186, 1.69), opening_offset=(0.0155, -0.0075),
+                 texture_path=None, overlap=0.93):
+        self.node = scene.getChild(name)
+        box = self.node.getBoundingBox(viz.ABS_GLOBAL)
+        self.center = list(box.center)
+        self.center[1] += opening_offset[0]
+        self.center[2] += opening_offset[1]
+        self.opening = opening_size
+        self.overlap = overlap
+        self.texture = viz.addTexture(texture_path) if texture_path else None
+        if self.texture:
+            self.texture.wrap(viz.WRAP_S, viz.REPEAT)
+            self.texture.wrap(viz.WRAP_T, viz.REPEAT)
+        self.node.visible(viz.OFF)
+
+    def attach(self, picture, room_center, offset=-0.005, extra_yaw=180):
+        box = picture.node.getBoundingBox(viz.ABS_GLOBAL)
+        size, center = list(box.size), list(box.center)
+        normal = size.index(min(size))
+        h_axis = 2 if normal == 0 else 0
+
+        sign = 1 if room_center[normal] > center[normal] else -1
+        if normal == 0:
+            yaw = 0 if sign > 0 else 180
+        else:
+            yaw = -90 if sign > 0 else 90
+        yaw += extra_yaw
+
+        sy = size[1] * self.overlap / self.opening[0]
+        sz = size[h_axis] * self.overlap / self.opening[1]
+        scale = [1.0, sy, sz]
+
+        lx, ly, lz = (self.center[i] * scale[i] for i in range(3))
+        a = math.radians(yaw)
+        wx = lx * math.cos(a) + lz * math.sin(a)
+        wz = -lx * math.sin(a) + lz * math.cos(a)
+        target = list(center)
+        target[normal] += sign * offset
+
+        frame = self.node.clone()
+        frame.visible(viz.ON)
+        frame.setScale(scale)
+        frame.setEuler([yaw, 0, 0])
+        frame.setPosition([target[0] - wx, target[1] - ly, target[2] - wz])
+        if self.texture:
+            frame.texture(self.texture)
+        picture.frame = frame
+        return frame
+
 class SculptureObject(ClickableObject):
     def __init__(self, model_path, scene, slot, yaw=0):
-        # slot: nazwa obiektu w scenie albo (srodek, rozmiar) w ukladzie swiata
         if isinstance(slot, str):
             box = scene.getBoundingBox(viz.ABS_GLOBAL, node=slot)
             center, size = list(box.center), list(box.size)
