@@ -100,7 +100,14 @@ class PictureObject(ClickableObject):
             mat.postEuler(0, 0, 180)
             mat.postTrans(0.5, 0.5, 0)
             self.node.texmat(mat)
-        
+            
+        def click(self):
+            if self.audio:
+                self.audio.stop()
+                self.audio.play()
+                print("Obraz kliknięty - muzyka gra")
+            else:
+                print("Obraz kliknięty - brak przypisanego dźwięku")
 class PictureFrameTemplate:
 
     def __init__(self, scene, name, opening_size=(1.186, 1.69), opening_offset=(0.0155, -0.0075),

@@ -11,7 +11,7 @@ try:
 except ImportError:
     from pip._internal.cli.main import main as pip_main
     code = pip_main(['install', 'Pillow', '--user'])
-    print('pip exit code:', code)  # 0 = OK
+    print('pip exit code:', code)
 
     # Make Vizard's Python look in the user site-packages folder
     user_site = site.getusersitepackages()
