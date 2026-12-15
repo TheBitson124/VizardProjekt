@@ -149,6 +149,7 @@ class PictureFrameTemplate:
         frame.setPosition([target[0] - wx, target[1] - ly, target[2] - wz])
         if self.texture:
             frame.texture(self.texture)
+        frame.disable(viz.LIGHTING)
         picture.frame = frame
         return frame
 
